@@ -1,0 +1,12 @@
+# Core Backend Framework
+fastapi>=0.115.0
+uvicorn>=0.30.0
+python-multipart>=0.0.12
+
+# Image Processing & Computer Vision
+pillow>=10.0.0
+numpy>=1.24.0
+
+# Lightweight TFLite / LiteRT Runtime (low RAM footprint for Render Free Tier;
+# full tensorflow>=2.16.0 also works as a fallback in backend/model.py)
+ai-edge-litert>=1.2.0

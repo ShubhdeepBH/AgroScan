@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgroScan — Crop Disease Detection System</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Top Navigation / Header -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon">🌿</div>
+        <div>
+          <h1 class="brand-title">AgroScan</h1>
+          <p class="brand-subtitle">Crop Disease Detection System</p>
+        </div>
+      </div>
+      <div class="header-status">
+        <span class="status-indicator" id="systemStatusDot"></span>
+        <span class="status-text" id="systemStatusText">Connecting to Model...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="hero-content">
+      <span class="hero-pill">Academic Demonstration • MobileNetV2</span>
+      <h2 class="hero-title">Automated Crop Health Diagnostics & Treatment Advisory</h2>
+      <p class="hero-desc">
+        Upload a high-resolution leaf photograph. The deep learning vision model extracts pathological features, 
+        diagnoses disease classes across 14 crops, and delivers immediate agricultural remedies.
+      </p>
+    </div>
+  </section>
+
+  <!-- Main Application Workspace -->
+  <main class="main-container">
+    <!-- Compact Analytics Summary Strip -->
+    <section class="stats-bar" aria-label="Prediction Summary">
+      <div class="stat-tile">
+        <span class="stat-label">Total Analyses</span>
+        <strong class="stat-value" id="statTotal">0</strong>
+      </div>
+      <div class="stat-tile stat-healthy">
+        <span class="stat-label">Healthy Leaves</span>
+        <strong class="stat-value" id="statHealthy">0</strong>
+      </div>
+      <div class="stat-tile stat-diseased">
+        <span class="stat-label">Diseases Detected</span>
+        <strong class="stat-value" id="statDiseased">0</strong>
+      </div>
+      <div class="stat-tile stat-recent">
+        <span class="stat-label">Recent Activity</span>
+        <strong class="stat-recent-text" id="statRecent">No analyses yet</strong>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      
+      <!-- Left Column: Upload & Controls -->
+      <section class="card upload-card">
+        <div class="card-header">
+          <h3 class="card-title">1. Upload Leaf Image</h3>
+          <span class="card-badge">Input</span>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" class="file-input-hidden">
+          
+          <div class="drop-prompt" id="dropPrompt">
+            <div class="upload-icon-circle">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <p class="drop-title">Drag & drop your leaf photo here</p>
+            <p class="drop-desc">or <span class="browse-link">browse from your computer</span></p>
+            <span class="format-tag">Supports JPG, PNG, WEBP (Max 10 MB)</span>
+          </div>
+
+          <!-- Selected Image Preview -->
+          <div class="preview-wrapper hidden" id="previewWrapper">
+            <img id="imagePreview" alt="Selected Leaf Preview" class="preview-image">
+            <div class="preview-overlay">
+              <button type="button" class="btn-change-image" id="changeImageBtn">Change Image</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sample Leaf Presets for Quick Demo / Viva Presentation -->
+        <div class="sample-presets">
+          <span class="presets-label">Quick Test Samples:</span>
+          <div class="presets-buttons">
+            <button type="button" class="preset-btn" id="sampleHealthyBtn">
+              🌱 Healthy Tomato
+            </button>
+            <button type="button" class="preset-btn" id="sampleBlightBtn">
+              🍂 Early Blight Sample
+            </button>
+          </div>
+        </div>
+
+        <!-- Leaf Capture Best Practices Card -->
+        <div class="guidance-card">
+          <div class="guidance-header">
+            <span class="guidance-icon">📷</span>
+            <h4 class="guidance-title">Leaf Capture Best Practices</h4>
+          </div>
+          <ul class="guidance-list">
+            <li><strong>Neutral Background:</strong> Place or photograph leaf against a plain, light surface (e.g. white paper or clipboard) to prevent soil or background foliage from causing false positives.</li>
+            <li><strong>Diffuse Lighting:</strong> Capture in even daylight without harsh directional shadows or direct specular glare on the leaf surface.</li>
+            <li><strong>Focused Single Leaf:</strong> Ensure a single leaf fills the frame in sharp focus, capturing both upper and lower surface symptoms where visible.</li>
+          </ul>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+          <button type="button" class="btn btn-primary" id="predictBtn" disabled>
+            <span class="btn-text">Analyze Leaf Condition</span>
+            <span class="spinner hidden" id="btnSpinner"></span>
+          </button>
+          <button type="button" class="btn btn-secondary" id="resetBtn">
+            Reset
+          </button>
+        </div>
+
+        <!-- Client/Server Error Banner -->
+        <div class="alert-box alert-error hidden" id="errorAlert">
+          <span class="alert-icon">⚠️</span>
+          <div class="alert-content">
+            <strong class="alert-heading">Notice</strong>
+            <p class="alert-message" id="errorMessage">An unexpected error occurred.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Diagnostic Results Dashboard -->
+      <section class="card results-card" id="resultsCard">
+        <div class="card-header">
+          <h3 class="card-title">2. Diagnostic Report</h3>
+          <span class="card-badge" id="resultsStatusBadge">Awaiting Input</span>
+        </div>
+
+        <!-- State 1: Placeholder (Before prediction) -->
+        <div class="results-placeholder" id="placeholderView">
+          <div class="placeholder-icon">🔬</div>
+          <h4>No Diagnosis Available Yet</h4>
+          <p>
+            Select or drag a leaf photograph on the left and click <strong>Analyze Leaf Condition</strong>.
+            The model will classify the pathogen, display confidence scores, and provide treatment recommendations.
+          </p>
+        </div>
+
+        <!-- State 2: Loading Skeleton / Spinner -->
+        <div class="results-loading hidden" id="loadingView">
+          <div class="loader-pulse"></div>
+          <h4>Analyzing Plant Tissue...</h4>
+          <p class="loading-sub">Running preprocessing, convolutional feature extraction, and Softmax classification.</p>
+        </div>
+
+        <!-- State 3: Unsuitable / Non-Leaf Image Notice -->
+        <div class="results-state-panel results-unsuitable hidden" id="unsuitableView">
+          <div class="state-banner state-banner-rejected">
+            <span class="state-icon">🚫</span>
+            <div>
+              <h4>Image Not Suitable for Leaf Analysis</h4>
+              <p id="unsuitableMessage">
+                This image does not appear to contain a suitable plant leaf. Please upload a clear photograph of a single plant leaf.
+              </p>
+            </div>
+          </div>
+          <div class="state-detail-box">
+            <h5 class="info-heading">Screening Reason</h5>
+            <p class="info-text" id="unsuitableReason"></p>
+            <p class="metric-note" style="margin-top: 0.65rem;">
+              Note: Suitability screening uses heuristic color, texture, and composition checks. It helps filter obvious unrelated uploads, though it cannot guarantee recognition of every object.
+            </p>
+          </div>
+        </div>
+
+        <!-- State 4: Uncertain Prediction Notice -->
+        <div class="results-state-panel results-uncertain hidden" id="uncertainView">
+          <div class="state-banner state-banner-uncertain">
+            <span class="state-icon">⚠️</span>
+            <div>
+              <h4>Uncertain Prediction</h4>
+              <p id="uncertainMessage">
+                Unable to make a reliable prediction. Please upload a clearer photograph of the leaf.
+              </p>
+            </div>
+          </div>
+          <div class="state-detail-box">
+            <h5 class="info-heading">Why Was This Marked Uncertain?</h5>
+            <p class="info-text" id="uncertainReason"></p>
+            <p class="metric-note" style="margin-top: 0.5rem;">
+              Model confidence is a Softmax score across 38 classes and does not guarantee diagnostic accuracy. Disease treatment advice is withheld when certainty is insufficient.
+            </p>
+          </div>
+          <div class="alternatives-block">
+            <h4 class="info-heading">Unconfirmed Top Candidate Scores</h4>
+            <table class="alternatives-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Candidate Class</th>
+                  <th>Model Score</th>
+                </tr>
+              </thead>
+              <tbody id="uncertainAlternativesBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- State 5: Active Successful Result Display -->
+        <div class="results-active hidden" id="diagnosisView">
+          
+          <!-- Top Diagnosis Header -->
+          <div class="diagnosis-banner" id="diagnosisBanner">
+            <div class="diagnosis-main">
+              <span class="crop-tag" id="resCropName">Tomato</span>
+              <h3 class="disease-name" id="resDiseaseName">Early Blight</h3>
+              <p class="pathogen-info" id="resPathogen">Cause: Alternaria solani (Fungus)</p>
+            </div>
+            <div class="diagnosis-badge-container">
+              <span class="condition-badge" id="resConditionStatus">Diseased</span>
+            </div>
+          </div>
+
+          <!-- Confidence Gauge Card -->
+          <div class="metric-card">
+            <div class="metric-header">
+              <span class="metric-title">Model Confidence Score</span>
+              <span class="metric-value" id="resConfidenceVal">0.0%</span>
+            </div>
+            <div class="confidence-bar-bg">
+              <div class="confidence-bar-fill" id="confidenceBarFill" style="width: 0%;"></div>
+            </div>
+            <p class="metric-note">Softmax probability across 38 candidate classes. Softmax reflects training distribution fit; it does not guarantee real-world diagnostic correctness.</p>
+          </div>
+
+          <!-- Prediction Caution & Advisory Banner -->
+          <div class="caution-card" id="resCautionBox">
+            <div class="caution-header">
+              <span class="caution-icon">⚠️</span>
+              <h5 class="caution-title">Diagnostic Caution & Advisory Notice</h5>
+            </div>
+            <p class="caution-text" id="resCautionText">
+              Model predictions are probabilistic inferences based on laboratory training data (PlantVillage). A high softmax score reflects relative class separation within the training distribution, but does not guarantee correctness on field images with natural backgrounds, soil, or complex shadows. Always cross-reference with observable symptoms and agricultural guidance.
+            </p>
+          </div>
+
+          <!-- Disease Details & Symptoms -->
+          <div class="info-block">
+            <h4 class="info-heading">Pathology & Description</h4>
+            <p class="info-text" id="resDescription">Detailed botanical explanation will appear here.</p>
+          </div>
+
+          <div class="info-block">
+            <h4 class="info-heading">Observable Symptoms</h4>
+            <ul class="symptoms-list" id="resSymptomsList">
+              <!-- Dynamically populated -->
+            </ul>
+          </div>
+
+          <!-- Recommendations Grid -->
+          <div class="remedies-grid">
+            <div class="remedy-card prevention-card">
+              <div class="remedy-header">
+                <span class="remedy-icon">🛡️</span>
+                <h5>Cultural Prevention</h5>
+              </div>
+              <p id="resPrevention">Prevention recommendations will be displayed here.</p>
+            </div>
+
+            <div class="remedy-card treatment-card">
+              <div class="remedy-header">
+                <span class="remedy-icon">💊</span>
+                <h5>Management & Treatment</h5>
+              </div>
+              <p id="resTreatment">Management guidelines will be displayed here.</p>
+            </div>
+          </div>
+
+          <!-- Top-3 Prediction Transparency Table -->
+          <div class="alternatives-block">
+            <h4 class="info-heading">Top Alternative Class Probabilities</h4>
+            <table class="alternatives-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Candidate Diagnosis</th>
+                  <th>Probability</th>
+                </tr>
+              </thead>
+              <tbody id="resAlternativesBody">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Download PDF Report Action -->
+          <div class="report-actions">
+            <button type="button" class="btn btn-report" id="downloadReportBtn">
+              <span>📄 Download PDF Diagnosis Report</span>
+            </button>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Prediction History Section -->
+    <section class="card history-card" id="historySection">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Recent Analysis History</h3>
+          <p class="history-subtitle">Saved locally in your browser (successful leaf diagnoses only).</p>
+        </div>
+        <button type="button" class="btn-clear-history" id="clearHistoryBtn" disabled>
+          Clear History
+        </button>
+      </div>
+      <div class="history-empty" id="historyEmpty">
+        No successful leaf analyses recorded yet. Upload a leaf image or test a sample above to build your session history.
+      </div>
+      <div class="history-list hidden" id="historyList">
+        <!-- Dynamically populated from localStorage -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Scientific Disclaimer & Footer -->
+  <footer class="app-footer">
+    <div class="footer-container">
+      <div class="disclaimer-box">
+        <span class="disclaimer-badge">Disclaimer</span>
+        <p class="disclaimer-text">
+          This system is an academic research demonstration for a Third-Year Computer Science & Engineering project.
+          Neural network predictions are probabilistic and experimental. They should not replace on-site agricultural inspection,
+          certified plant pathology laboratory tests, or professional agronomist consultation.
+        </p>
+      </div>
+      <div class="footer-bottom">
+        <p>Crop Disease Detection Using Deep Learning & Computer Vision • MobileNetV2 (TFLite) & FastAPI</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
